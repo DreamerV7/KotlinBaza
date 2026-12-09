@@ -30,7 +30,6 @@ jobs:
           name: checked-build
           path: |
             out/app.jar
-            target/dependency/h2-2.5.252.jar
             out/release/kotlinbaza.tar.gz
           if-no-files-found: error
       - uses: actions/upload-artifact@v4

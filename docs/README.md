@@ -1,8 +1,8 @@
-# Лабораторная работа №7
+# Лабораторная работа №8
 
 Климов Дмитрий, ПИ-241.
 
-Консольная проверка доступа к ресурсам. Spring Boot используется для DI и запуска, без веб-сервера, MVC, Security и ORM. Данные хранятся в файловой H2 через JDBC.
+Консольная проверка доступа к ресурсам. Spring Boot запускает CLI без веб-сервера. Spring Data JPA и Hibernate работают с файловой H2, а Flyway применяет миграции при запуске.
 
 ## Требования и сборка
 
@@ -11,7 +11,6 @@
 ```bash
 bash mvnw clean install
 bash scripts/build.sh
-bash scripts/init-db.sh
 bash scripts/run.sh --login alice --password qwerty --action read --resource A.B.C --volume 10
 echo $?
 ```
@@ -22,26 +21,31 @@ Spring Boot собирает самодостаточный target/kotlinbaza.ja
 
 ```bash
 java -jar target/kotlinbaza.jar --login alice --password qwerty --action read --resource A.B.C --volume 10
-bash mvnw spring-boot:run -Dspring-boot.run.arguments="--help"
+bash mvnw spring-boot:run -Dspring-boot.run.arguments="--login alice --password qwerty --action read --resource A.B.C --volume 10"
 ```
 
-Команды Maven: clean, compile, test, package, install. Первый запуск spring-boot:run и JAR выполняется из корня проекта после инициализации БД.
+Запускайте приложение из корня проекта. При первом рабочем запросе база создаётся автоматически.
 
 ## Архитектура
 
 Исходники находятся в src/main/kotlin/kotlinbaza, тесты в src/test/kotlin/kotlinbaza, настройки в src/main/resources.
 
-- domain содержит модели, интерфейсы репозиториев и правила доступа.
+- domain содержит модели, интерфейсы репозиториев, правила доступа и три сущности JPA.
 - application и auth содержат сервисы с внедрением зависимостей через конструкторы.
-- infrastructure содержит JDBC-репозитории с @Repository и хешер с @Component.
+- data содержит интерфейсы JpaRepository и адаптеры доменных репозиториев.
+- infrastructure содержит хешер с @Component.
 - actions содержит обработчики и реестр действий.
-- BootApplication запускает Spring. ApplicationConfiguration объявляет JDBC-соединение и обработчики через @Bean. CliRunner реализует CommandLineRunner.
+- BootApplication запускает Spring. ApplicationConfiguration объявляет обработчики через @Bean. CliRunner реализует CommandLineRunner.
 
-Соединение создаётся лениво, поэтому справка доступна без БД. Spring закрывает соединение при закрытии контекста. JDBC statement и result set закрываются через use.
+Явная справка доступна без подключения к БД. Spring управляет пулом соединений и закрывает его вместе с контекстом.
+
+При замене JDBC на JPA изменился слой хранения и его конфигурация. Авторизация, проверка прав и обработчики по-прежнему работают через доменные интерфейсы. Адаптеры преобразуют сущности JPA в прежние доменные модели.
 
 ## База и коды завершения
 
-bash scripts/init-db.sh создаёт data/access.mv.db из scripts/init.sql и scripts/fill.sql. Повторный запуск не перезаписывает существующие данные. Переменная KOTLINBAZA_DB_PATH задаёт другой файловый путь без расширения .mv.db.
+Flyway автоматически создаёт схему в `data/access.mv.db`. V1 создаёт таблицы, V2 добавляет внешние ключи и индексы, V3 переносит записи из базы прошлой версии или загружает начальные данные для новой базы. Перед обновлением рабочей базы скопируйте файл при закрытом приложении. После миграции приложение читает новые таблицы `access_*`, старые таблицы остаются в файле. Переменная `KOTLINBAZA_DB_PATH` задаёт файловый путь без расширения `.mv.db`.
+
+Старые `scripts/init.sql` и `scripts/fill.sql` используются тестом для воспроизведения базы прошлой версии.
 
 | Код | Результат |
 |---|---|
@@ -82,4 +86,4 @@ docker run --rm kotlinbaza:local --login alice --password qwerty --action read -
 
 Docker Hub: https://hub.docker.com/r/skebobv7/kolek
 
-Secrets: SONAR_TOKEN, DOCKERHUB_USERNAME, DOCKERHUB_TOKEN, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID. Variable DOCKERHUB_REPOSITORY: skebobv7/kolek. Уведомления отправляются в Telegram при успехе и ошибке. Архив out/release/kotlinbaza.tar.gz формируется scripts/package.sh и содержит fat JAR, JDBC-драйвер для инициализации и SQL-скрипты.
+Secrets: SONAR_TOKEN, DOCKERHUB_USERNAME, DOCKERHUB_TOKEN, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID. Variable DOCKERHUB_REPOSITORY: skebobv7/kolek. Уведомления отправляются в Telegram при успехе и ошибке. Архив out/release/kotlinbaza.tar.gz содержит fat JAR с миграциями и скрипт запуска. В контейнере Flyway применяет миграции так же, как при локальном запуске.
