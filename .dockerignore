@@ -2,10 +2,3 @@
 !Dockerfile
 !out/
 !out/app.jar
-!scripts/
-!scripts/init.sql
-!scripts/fill.sql
-
-!target/
-!target/dependency/
-!target/dependency/h2-2.5.252.jar

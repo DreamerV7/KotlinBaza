@@ -2,22 +2,30 @@ package kotlinbaza
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.test.context.SpringBootTest
 
-class ApplicationTest : DatabaseTest() {
+@SpringBootTest(properties = [
+    "spring.datasource.url=jdbc:h2:mem:application-test",
+    "kotlinbaza.cli.enabled=false"
+])
+class ApplicationTest {
+    @Autowired private lateinit var authenticateUser: AuthenticateUserUseCase
+    @Autowired private lateinit var checkAccess: CheckAccessUseCase
     @Test fun shouldAuthenticateConfiguredUserThroughUseCase() {
-        assertEquals(AccessResult.SUCCESS, app.authenticateUser.execute("alice", "qwerty"))
+        assertEquals(AccessResult.SUCCESS, authenticateUser.execute("alice", "qwerty"))
     }
     @Test fun shouldRejectWrongPasswordThroughUseCase() {
-        assertEquals(AccessResult.INVALID_PASSWORD, app.authenticateUser.execute("alice", "wrong"))
+        assertEquals(AccessResult.INVALID_PASSWORD, authenticateUser.execute("alice", "wrong"))
     }
     @Test fun shouldRejectUnknownUserThroughUseCase() {
-        assertEquals(AccessResult.INVALID_LOGIN, app.authenticateUser.execute("unknown", "qwerty"))
+        assertEquals(AccessResult.INVALID_LOGIN, authenticateUser.execute("unknown", "qwerty"))
     }
     @Test fun shouldWireAllThreeActions() {
-        assertEquals(AccessResult.SUCCESS, app.checkAccess.execute("read", "alice", "A.B.C", 10))
-        assertEquals(AccessResult.SUCCESS, app.checkAccess.execute("write", "alice", "A.B.C", 10))
-        assertEquals(AccessResult.SUCCESS, app.checkAccess.execute("execute", "bob", "A.B.C", 100))
-        assertEquals(AccessResult.ACCESS_DENIED, app.checkAccess.execute("execute", "alice", "A.B.C", 10))
+        assertEquals(AccessResult.SUCCESS, checkAccess.execute("read", "alice", "A.B.C", 10))
+        assertEquals(AccessResult.SUCCESS, checkAccess.execute("write", "alice", "A.B.C", 10))
+        assertEquals(AccessResult.SUCCESS, checkAccess.execute("execute", "bob", "A.B.C", 100))
+        assertEquals(AccessResult.ACCESS_DENIED, checkAccess.execute("execute", "alice", "A.B.C", 10))
     }
     @Test fun shouldMapAllResultsToDocumentedExitCodes() {
         val expected = mapOf(
